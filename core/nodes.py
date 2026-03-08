@@ -14,6 +14,9 @@ Each node follows the PocketFlow pattern with prep(), exec(), and post() methods
 """
 
 import asyncio
+import multiprocessing as mp
+import os
+import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import Dict, List
@@ -40,6 +43,30 @@ from utils.youtube_downloader import (
 )
 from utils.podcast_parser import get_podcast_info, parse_podcast_rss
 from utils.teams_meeting import derive_meeting_title
+
+
+def _build_process_pool_kwargs() -> dict:
+    """
+    Build ProcessPoolExecutor kwargs with Windows-specific no-console settings.
+
+    On Windows, ProcessPool workers are spawned as new python processes. If the app
+    was launched from a GUI entry point, forcing workers to use pythonw.exe avoids
+    transient console windows stealing focus during Phase 1 ASR/acquisition.
+    """
+    kwargs: dict = {}
+    if os.name != "nt":
+        return kwargs
+
+    ctx = mp.get_context("spawn")
+    kwargs["mp_context"] = ctx
+
+    exe = Path(sys.executable)
+    if exe.name.lower() == "python.exe":
+        pyw_exe = exe.with_name("pythonw.exe")
+        if pyw_exe.exists():
+            ctx.set_executable(str(pyw_exe))
+
+    return kwargs
 
 
 def _apply_range(items: list, start_index: int, end_index: int) -> list:
@@ -470,7 +497,8 @@ class ParallelAcquisitionCoordinatorNode(Node):
         completed = 0
 
         # Use ProcessPoolExecutor for multiprocessing
-        with ProcessPoolExecutor(max_workers=max_workers) as executor:
+        pool_kwargs = _build_process_pool_kwargs()
+        with ProcessPoolExecutor(max_workers=max_workers, **pool_kwargs) as executor:
             # Submit all tasks
             future_to_video = {
                 executor.submit(
