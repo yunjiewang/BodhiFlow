@@ -1,3 +1,5 @@
+
+
 # BodhiFlow: Content to Wisdom Converter
 
 Turn videos, meetings, podcasts, and documents (PDF, Word, PowerPoint, Excel, EPUB, Markdown, etc.) into structured Markdown you can search, share, and reuse.
@@ -86,7 +88,7 @@ You only need an API key for the provider(s) you actually use.
 - **Disable AI Transcribe** -- for YouTube only: use existing captions only; no audio download or AI transcription fallback (saves cost when captions are usually available).
 - **Save source media** -- optionally keep the downloaded audio/video for your records.
 - **Metadata enhancement** -- optionally use AI to fill in missing descriptions and tags.
-- **Chunk size** (advanced) -- controls how much text is sent to the LLM per call (default works for most users).
+- **Chunk size** (advanced) -- controls how much text is sent to the LLM per call. Default is 70000 (adjustable between 5,000 and 500,000 in `config/ui_config.json`).
 - **Model configuration** -- add or swap AI models by editing `config/models_config.json`; no code change needed.
 - **ZAI model constraints** -- ZAI ASR (GLM-ASR-2512) accepts only .wav or .mp3 and allows at most 5 concurrent API calls. When you select this ASR model: (1) the app extracts and chunks audio as **MP3** from the start (local/Teams) to save space and avoid re-encoding; (2) Phase 1 parallel workers are automatically **capped at 5** via `max_concurrency` in the ASR config so the provider limit is not exceeded. Chunk duration is limited to 30s via `max_chunk_duration_seconds: 30`. ZAI Phase 2 (e.g. GLM-4.7-Flash) uses `max_concurrency: 1` in config so refinement runs one request at a time when that model is selected.
 - **URL source whitelist** -- `config/url_source_config.json` defines which URL types and domains are accepted (e.g. webpage text extraction). Each entry has `id`, `label`, `domain_patterns` (e.g. `["*"]` for any domain, or `["example.com"]` to allow only that host), and `implemented`. The first matching entry wins; if no match, the URL is rejected with a hint to add the domain. Use this to restrict which websites can be used as input or to add new URL source types.
